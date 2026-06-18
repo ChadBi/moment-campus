@@ -79,35 +79,66 @@
 - Python >= 3.10
 - npm >= 9.0.0
 
-### 前端启动
+### 1. 后端启动
+
+```bash
+cd backend
+
+# 创建并激活虚拟环境
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
+# 安装依赖
+pip install -r requirements.txt
+
+# 配置环境变量
+cp .env.example .env.development
+
+# 初始化数据库
+alembic upgrade head
+
+# 填充演示数据（可选）
+python scripts/seed_data.py
+
+# 启动后端服务
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+- API 服务：http://localhost:8000
+- API 文档：http://localhost:8000/docs
+
+### 2. 前端启动
 
 ```bash
 cd frontend
+
+# 安装依赖
 npm install
+
+# 启动开发服务器
 npm run dev
 ```
 
-访问 http://localhost:5173
+- 前端页面：http://localhost:5173
 
-### 后端启动
+### 3. 演示账号
 
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload
-```
+| 角色 | 邮箱 | 密码 |
+|------|------|------|
+| 管理员 | admin@momentcampus.com | pass123 |
+| 普通用户 | user1@example.com ~ user10@example.com | pass123 |
 
-访问 http://localhost:8000/docs 查看 API 文档
-
-### 数据库初始化
+### 4. 运行测试
 
 ```bash
 cd backend
-alembic upgrade head
-python scripts/seed_data.py
+venv\Scripts\activate   # Windows
+# source venv/bin/activate  # macOS/Linux
+pip install pytest pytest-asyncio httpx
+pytest tests/ -v
 ```
 
 ## 后续开发阶段
@@ -116,7 +147,7 @@ python scripts/seed_data.py
 |------|------|------|
 | 一 | 产品与技术文档 | ✅ 已完成 |
 | 二 | UI/UX 设计与静态原型 | ✅ 已完成 |
-| 三 | 完整项目开发 | 🔄 进行中 |
+| 三 | 完整项目开发 | ✅ 核心功能完成 |
 | 四 | 测试与部署 | ⏳ 待开始 |
 
 ## 项目边界
@@ -149,6 +180,10 @@ python scripts/seed_data.py
 
 ## 项目状态
 
-完整项目开发进行中。阶段一（产品与技术文档）和阶段二（UI/UX 设计）已完成，当前处于阶段三（完整项目开发）。
+核心功能开发完成（87%），前后端联调通过，38 个 API 测试全部通过。
 
-详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 和 [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md)。
+当前已完成：地图页集成、信息发布与浏览、搜索与分类筛选、评论与互动、用户中心、管理后台、前后端联调。
+
+待完成：性能优化、部署配置、E2E 测试。
+
+详见 [TODO.md](TODO.md)。

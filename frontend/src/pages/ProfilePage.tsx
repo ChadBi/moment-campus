@@ -10,20 +10,43 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Loading } from '../components/ui/Loading';
 import { Toast } from '../components/ui/Toast';
-import { Edit, LogOut, FileText } from 'lucide-react';
+import { Edit, LogOut, FileText, LogIn, UserCircle } from 'lucide-react';
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { isAuthenticated, logout } = useAuthStore();
   const [userInfo, setUserInfo] = useState<User | null>(null);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' | 'info' } | null>(null);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     loadUserInfo();
     loadMyPosts();
-  }, []);
+  }, [isAuthenticated]);
+
+  // 未登录状态
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-6">
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold text-text-main">我的</h1>
+        </div>
+        <Card padding="lg" className="text-center py-16">
+          <UserCircle size={48} className="mx-auto text-text-disabled mb-4" />
+          <p className="text-text-sub mb-4">登录后查看个人信息</p>
+          <Button
+            variant="primary"
+            icon={<LogIn size={16} />}
+            onClick={() => navigate('/login')}
+          >
+            去登录
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   const loadUserInfo = async () => {
     try {

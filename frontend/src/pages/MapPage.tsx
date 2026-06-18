@@ -51,7 +51,6 @@ const MapPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [mapSupported] = useState(() => maplibregl.supported());
 
   // 清除地图上的标记
   const clearMarkers = useCallback(() => {
@@ -180,7 +179,7 @@ const MapPage: React.FC = () => {
 
   // 初始化地图
   useEffect(() => {
-    if (!mapSupported || !mapContainer.current || map.current) return;
+    if (!mapContainer.current || map.current) return;
 
     const mapInstance = new maplibregl.Map({
       container: mapContainer.current,
@@ -279,19 +278,6 @@ const MapPage: React.FC = () => {
   const handleZoomOut = useCallback(() => {
     map.current?.zoomOut();
   }, []);
-
-  // 不支持 WebGL
-  if (!mapSupported) {
-    return (
-      <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
-        <div className="text-center">
-          <MapPin size={64} className="mx-auto text-text-disabled mb-4" />
-          <p className="text-text-sub text-lg mb-2">您的浏览器不支持地图功能</p>
-          <p className="text-text-sub text-sm">请使用支持 WebGL 的现代浏览器</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="relative h-[calc(100vh-4rem)] -m-4 md:-m-6">
