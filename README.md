@@ -20,9 +20,12 @@
 
 ## 当前阶段
 
-**阶段一：产品与技术文档（当前）**
+**阶段三：完整项目开发（进行中）**
 
-本阶段仅完成项目规划文档，不涉及任何代码开发。
+本阶段将完成从项目初始化到最终交付的完整开发流程，包括：
+- 前端：React + TypeScript + Vite + Tailwind CSS
+- 后端：Python + FastAPI + SQLAlchemy
+- 数据库：SQLite（开发）/ PostgreSQL（生产）
 
 ## 文档目录
 
@@ -68,19 +71,53 @@
 17. 开发路线图 → 了解开发计划
 18. 风险管理 → 了解风险与应对
 
+## 快速启动
+
+### 环境要求
+
+- Node.js >= 18.0.0
+- Python >= 3.10
+- npm >= 9.0.0
+
+### 前端启动
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+访问 http://localhost:5173
+
+### 后端启动
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+```
+
+访问 http://localhost:8000/docs 查看 API 文档
+
+### 数据库初始化
+
+```bash
+cd backend
+alembic upgrade head
+python scripts/seed_data.py
+```
+
 ## 后续开发阶段
 
 | 阶段 | 名称 | 说明 |
 |------|------|------|
-| 一 | 产品与技术文档 | 当前阶段，完成全部规划文档 |
-| 二 | UI/UX 设计与静态原型 | 线框图、高保真页面、组件规范 |
-| 三 | 前端基础工程 | 项目初始化、路由、布局、基础组件 |
-| 四 | 用户端核心页面 | 登录、首页、发现、地图、搜索、详情、发布 |
-| 五 | 互动与社区功能 | 点赞、收藏、评论、有效性确认、举报 |
-| 六 | 后端与数据库 | FastAPI、数据模型、认证、API |
-| 七 | 管理后台 | 内容审核、举报管理、用户管理 |
-| 八 | 前后端联调 | 核心业务闭环 |
-| 九 | 测试与部署 | 功能测试、部署、演示环境 |
+| 一 | 产品与技术文档 | ✅ 已完成 |
+| 二 | UI/UX 设计与静态原型 | ✅ 已完成 |
+| 三 | 完整项目开发 | 🔄 进行中 |
+| 四 | 测试与部署 | ⏳ 待开始 |
 
 ## 项目边界
 
@@ -112,6 +149,6 @@
 
 ## 项目状态
 
-产品与技术规划文档已完成，尚未开始代码开发。
+完整项目开发进行中。阶段一（产品与技术文档）和阶段二（UI/UX 设计）已完成，当前处于阶段三（完整项目开发）。
 
 详见 [PROJECT_STATUS.md](PROJECT_STATUS.md) 和 [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md)。
