@@ -1,0 +1,4 @@
+当前项目的主目录为moment-campus\
+相关文档存在moment-campus\docs中
+当你需要动手前，先阅读文档中是否有你需要的内容
+在根目录有两个html文件，这是我们的demo
