@@ -2,9 +2,12 @@ import pytest
 from httpx import AsyncClient
 
 
+# --- 注册测试 ---
+
+
 @pytest.mark.asyncio
 async def test_register_success(client: AsyncClient, test_school: dict):
-    """Test successful user registration."""
+    """测试用户注册成功"""
     response = await client.post(
         "/api/v1/auth/register",
         json={
@@ -23,7 +26,7 @@ async def test_register_success(client: AsyncClient, test_school: dict):
 
 @pytest.mark.asyncio
 async def test_register_duplicate_email(client: AsyncClient, test_user: dict, test_school: dict):
-    """Test registration with an already registered email returns 409."""
+    """测试重复邮箱注册返回409"""
     response = await client.post(
         "/api/v1/auth/register",
         json={
@@ -38,8 +41,66 @@ async def test_register_duplicate_email(client: AsyncClient, test_user: dict, te
 
 
 @pytest.mark.asyncio
+async def test_register_short_password(client: AsyncClient, test_school: dict):
+    """测试密码过短返回422"""
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "shortpw@example.com",
+            "nickname": "短密码用户",
+            "password": "12345",
+            "school_id": test_school["id"],
+        },
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_short_nickname(client: AsyncClient, test_school: dict):
+    """测试昵称过短返回422"""
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "shortnick@example.com",
+            "nickname": "一",
+            "password": "validpassword",
+            "school_id": test_school["id"],
+        },
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_invalid_email(client: AsyncClient, test_school: dict):
+    """测试无效邮箱格式返回422"""
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "not-an-email",
+            "nickname": "无效邮箱",
+            "password": "validpassword",
+            "school_id": test_school["id"],
+        },
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_missing_fields(client: AsyncClient):
+    """测试缺少必填字段返回422"""
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "missing@example.com"},
+    )
+    assert response.status_code == 422
+
+
+# --- 登录测试 ---
+
+
+@pytest.mark.asyncio
 async def test_login_success(client: AsyncClient, test_user: dict):
-    """Test successful login with correct credentials."""
+    """测试登录成功"""
     response = await client.post(
         "/api/v1/auth/login",
         json={
@@ -56,7 +117,7 @@ async def test_login_success(client: AsyncClient, test_user: dict):
 
 @pytest.mark.asyncio
 async def test_login_wrong_password(client: AsyncClient, test_user: dict):
-    """Test login with wrong password returns 401."""
+    """测试密码错误返回401"""
     response = await client.post(
         "/api/v1/auth/login",
         json={
@@ -70,7 +131,7 @@ async def test_login_wrong_password(client: AsyncClient, test_user: dict):
 
 @pytest.mark.asyncio
 async def test_login_nonexistent_email(client: AsyncClient):
-    """Test login with non-existent email returns 401."""
+    """测试不存在的邮箱登录返回401"""
     response = await client.post(
         "/api/v1/auth/login",
         json={
@@ -82,8 +143,34 @@ async def test_login_nonexistent_email(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_login_disabled_user(client: AsyncClient, db_session, test_school: dict):
+    """测试被禁用用户登录返回401"""
+    from app.models.user import User
+    from app.core.security import get_password_hash
+    user = User(
+        email="disabled@example.com",
+        nickname="被禁用用户",
+        password_hash=get_password_hash("testpassword"),
+        school_id=test_school["id"],
+        is_active=False,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "disabled@example.com", "password": "testpassword"},
+    )
+    assert response.status_code == 401
+    assert "禁用" in response.json()["detail"]
+
+
+# --- 刷新Token测试 ---
+
+
+@pytest.mark.asyncio
 async def test_refresh_token_success(client: AsyncClient, test_user: dict):
-    """Test successful token refresh."""
+    """测试刷新Token成功"""
     response = await client.post(
         "/api/v1/auth/refresh",
         json={"refresh_token": test_user["refresh_token"]},
@@ -92,13 +179,11 @@ async def test_refresh_token_success(client: AsyncClient, test_user: dict):
     data = response.json()
     assert "access_token" in data
     assert "refresh_token" in data
-    # Verify new tokens are valid (they may be identical if generated in the same second)
-    assert data["access_token"] is not None
 
 
 @pytest.mark.asyncio
 async def test_refresh_token_invalid(client: AsyncClient):
-    """Test refresh with invalid token returns 401."""
+    """测试无效refresh_token返回401"""
     response = await client.post(
         "/api/v1/auth/refresh",
         json={"refresh_token": "invalid.token.here"},
@@ -108,7 +193,7 @@ async def test_refresh_token_invalid(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_refresh_token_with_access_token(client: AsyncClient, test_user: dict):
-    """Test refresh endpoint rejects an access token (wrong type)."""
+    """测试使用access_token刷新返回401"""
     response = await client.post(
         "/api/v1/auth/refresh",
         json={"refresh_token": test_user["access_token"]},
@@ -118,8 +203,21 @@ async def test_refresh_token_with_access_token(client: AsyncClient, test_user: d
 
 
 @pytest.mark.asyncio
+async def test_refresh_token_empty(client: AsyncClient):
+    """测试空refresh_token返回400"""
+    response = await client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": ""},
+    )
+    assert response.status_code == 400
+
+
+# --- 登出测试 ---
+
+
+@pytest.mark.asyncio
 async def test_logout(client: AsyncClient):
-    """Test logout endpoint returns success."""
+    """测试登出成功"""
     response = await client.post("/api/v1/auth/logout")
     assert response.status_code == 200
     assert "登出成功" in response.json()["message"]

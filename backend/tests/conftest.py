@@ -128,6 +128,41 @@ async def auth_headers(test_user: dict) -> dict:
 
 
 @pytest_asyncio.fixture
+async def test_admin(db_session: AsyncSession, test_school: dict) -> dict:
+    """Create an admin user directly in DB and return info with tokens."""
+    from app.models.user import User
+    admin = User(
+        email="admin@example.com",
+        nickname="管理员",
+        password_hash=get_password_hash("adminpassword123"),
+        school_id=test_school["id"],
+        role="admin",
+        is_active=True,
+    )
+    db_session.add(admin)
+    await db_session.commit()
+    await db_session.refresh(admin)
+
+    access_token = create_access_token(data={"sub": str(admin.id)})
+    refresh_token = create_refresh_token(data={"sub": str(admin.id)})
+    return {
+        "id": admin.id,
+        "email": "admin@example.com",
+        "nickname": "管理员",
+        "password": "adminpassword123",
+        "school_id": test_school["id"],
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+    }
+
+
+@pytest_asyncio.fixture
+async def admin_headers(test_admin: dict) -> dict:
+    """Return authorization headers for the admin user."""
+    return {"Authorization": f"Bearer {test_admin['access_token']}"}
+
+
+@pytest_asyncio.fixture
 async def test_post(client: AsyncClient, auth_headers: dict, test_school: dict, test_category: dict, test_post_type: dict) -> dict:
     """Create a test post and return its data."""
     response = await client.post(
@@ -143,6 +178,53 @@ async def test_post(client: AsyncClient, auth_headers: dict, test_school: dict, 
     )
     assert response.status_code == 201
     return response.json()
+
+
+@pytest_asyncio.fixture
+async def test_published_post(db_session: AsyncSession, test_user: dict, test_school: dict, test_category: dict, test_post_type: dict) -> dict:
+    """Create a published post directly in DB and return its data."""
+    from app.models.post import Post
+    from app.core.security import decode_token
+    payload = decode_token(test_user["access_token"])
+    user_id = int(payload["sub"])
+    post = Post(
+        user_id=user_id,
+        school_id=test_school["id"],
+        category_id=test_category["id"],
+        post_type_id=test_post_type["id"],
+        title="已发布的帖子",
+        content="这是已发布帖子的内容，至少十个字符",
+        status="published",
+    )
+    db_session.add(post)
+    await db_session.commit()
+    await db_session.refresh(post)
+    return {"id": post.id, "title": post.title, "status": "published"}
+
+
+@pytest_asyncio.fixture
+async def test_location(db_session: AsyncSession, test_school: dict) -> dict:
+    """Create a test location and return its data."""
+    from app.models.location import Location
+    location = Location(
+        school_id=test_school["id"],
+        name="测试教学楼",
+        latitude=39.9042,
+        longitude=116.4074,
+        description="测试用教学楼",
+        building="A栋",
+        floor="3",
+        is_verified=True,
+    )
+    db_session.add(location)
+    await db_session.commit()
+    await db_session.refresh(location)
+    return {
+        "id": location.id,
+        "name": location.name,
+        "latitude": float(location.latitude),
+        "longitude": float(location.longitude),
+    }
 
 
 @pytest_asyncio.fixture

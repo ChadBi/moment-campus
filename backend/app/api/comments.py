@@ -11,6 +11,7 @@ from app.models.comment import Comment
 from app.models.post import Post
 from app.models.user import User
 from app.schemas.comment import CommentCreate, CommentResponse
+from app.schemas.post import UserBrief
 from app.schemas.common import PaginatedResponse
 from app.core.exceptions import NotFoundException, ForbiddenException, BadRequestException
 
@@ -61,19 +62,48 @@ async def get_post_comments(
     result = await db.execute(query)
     comments = result.unique().scalars().all()
 
-    # 转换为响应格式
+    # 转换为响应格式（手动构建避免Pydantic递归验证触发懒加载）
     items = []
     for comment in comments:
-        comment_data = CommentResponse.model_validate(comment)
-        # 计算回复数量
-        comment_data.reply_count = len(comment.replies) if comment.replies else 0
-        # 转换子评论
+        # 构建子评论列表
+        child_replies = []
         if comment.replies:
-            comment_data.replies = [
-                CommentResponse.model_validate(reply)
-                for reply in comment.replies
-                if not reply.is_deleted
-            ]
+            for reply in comment.replies:
+                if reply.is_deleted:
+                    continue
+                child_replies.append(CommentResponse(
+                    id=reply.id,
+                    post_id=reply.post_id,
+                    user_id=reply.user_id,
+                    parent_id=reply.parent_id,
+                    reply_to_user_id=reply.reply_to_user_id,
+                    content=reply.content,
+                    like_count=reply.like_count,
+                    status=reply.status,
+                    created_at=reply.created_at,
+                    updated_at=reply.updated_at,
+                    user=UserBrief.model_validate(reply.user) if reply.user else None,
+                    reply_to_user=UserBrief.model_validate(reply.reply_to_user) if reply.reply_to_user else None,
+                    replies=[],  # 只支持一级嵌套
+                    reply_count=0,
+                ))
+
+        comment_data = CommentResponse(
+            id=comment.id,
+            post_id=comment.post_id,
+            user_id=comment.user_id,
+            parent_id=comment.parent_id,
+            reply_to_user_id=comment.reply_to_user_id,
+            content=comment.content,
+            like_count=comment.like_count,
+            status=comment.status,
+            created_at=comment.created_at,
+            updated_at=comment.updated_at,
+            user=UserBrief.model_validate(comment.user) if comment.user else None,
+            reply_to_user=UserBrief.model_validate(comment.reply_to_user) if comment.reply_to_user else None,
+            replies=child_replies if child_replies else None,
+            reply_count=len(child_replies),
+        )
         items.append(comment_data)
 
     return PaginatedResponse.create(
@@ -134,11 +164,17 @@ async def create_comment(
     query = query.options(
         joinedload(Comment.user),
         joinedload(Comment.reply_to_user),
+        selectinload(Comment.replies).options(
+            joinedload(Comment.user),
+            joinedload(Comment.reply_to_user),
+        ),
     )
     result = await db.execute(query)
     comment = result.unique().scalar_one()
 
-    return CommentResponse.model_validate(comment)
+    comment_data = CommentResponse.model_validate(comment)
+    comment_data.replies = []
+    return comment_data
 
 
 @router.delete("/comments/{comment_id}", summary="删除评论")
